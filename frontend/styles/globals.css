@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { @apply bg-surface text-ink font-sans text-base; }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid #1D5BD6; outline-offset: 2px; border-radius: 4px; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-4 h-10 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-pilot text-white hover:bg-pilot-600; }
+  .btn-secondary { @apply btn bg-white text-ink border border-line hover:border-ink-muted; }
+  .field { @apply block w-full h-10 rounded-md border border-line bg-white px-3 text-base placeholder:text-ink-muted/70 focus:border-pilot focus:outline-none focus:ring-2 focus:ring-pilot/20; }
+  .label { @apply block text-sm font-medium text-ink mb-1.5; }
+  .panel { @apply bg-white border border-line rounded-lg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
