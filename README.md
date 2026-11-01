@@ -20,10 +20,9 @@ entrega los archivos y la guía para registrarla en Siigo en minutos.
 
 ## Arranque
 
-```powershell
-copy .env.example .env    # completa los valores
-docker compose up --build
-```
+En Windows: descomprime el proyecto y haz doble clic en **INSTALAR.bat** (instala Docker si falta, configura,
+construye, verifica y abre la aplicación). Manualmente: `copy .env.example .env`, completa los valores y
+`docker compose up --build`.
 
 Luego abre http://localhost:3000. Guía paso a paso: [docs/guia-de-uso.md](docs/guia-de-uso.md).
 

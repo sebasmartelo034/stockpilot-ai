@@ -2,53 +2,22 @@
 
 ## Parte 1. Instalación (una sola vez)
 
-### 1. Instala Docker Desktop
-Descárgalo de https://www.docker.com/products/docker-desktop/, instálalo y reinicia el PC. Ábrelo y espera a que
-diga «Engine running». En Windows te pedirá activar WSL 2: acepta.
+1. Descomprime `stockpilot-ai.zip`, por ejemplo en `Documentos\stockpilot-ai`.
+2. Haz doble clic en **INSTALAR.bat**.
+   - Si Docker Desktop no está instalado, lo instala con winget (Windows te pedirá permiso de administrador:
+     acepta). Luego **reinicia el PC**, abre **Docker Desktop**, acepta sus términos (puedes omitir crear cuenta) y
+     vuelve a hacer doble clic en INSTALAR.bat. Si Windows pide activar WSL o la virtualización, acepta.
+   - Te pide tu correo y una contraseña (mínimo 12 caracteres): serán tu usuario de StockPilot.
+   - Opcional: la clave de la API de Anthropic para leer PDF y fotos (Enter para omitir).
+   - Genera solo las claves internas, construye todo, ejecuta las pruebas automáticas y abre http://localhost:3000.
+3. Inicia sesión con tu correo y contraseña.
 
-### 2. Descomprime el proyecto
-Descomprime `stockpilot-ai.zip` en, por ejemplo, `C:\Users\<tu-usuario>\Documents\stockpilot-ai`.
+Después usa **INICIAR.bat** para encender, **DETENER.bat** para apagar y **RESPALDAR.bat** para hacer copia de
+seguridad de la base de datos (hazlo al menos una vez por semana y guarda la carpeta `respaldos` en otro lugar).
 
-### 3. Crea el archivo de configuración `.env`
-En PowerShell, dentro de la carpeta del proyecto:
-
-```powershell
-copy .env.example .env
-docker run --rm python:3.12-slim python -c "import secrets; print(secrets.token_urlsafe(48))"
-```
-
-Abre `.env` con el Bloc de notas y completa:
-
-| Variable | Qué poner |
-|---|---|
-| `POSTGRES_PASSWORD` | Una contraseña larga inventada (solo letras y números) |
-| `SECRET_KEY` | El texto que imprimió el comando anterior |
-| `BOOTSTRAP_ADMIN_EMAIL` | Tu correo (será tu usuario) |
-| `BOOTSTRAP_ADMIN_PASSWORD` | Tu contraseña, de mínimo 12 caracteres |
-| `ANTHROPIC_API_KEY` | Opcional: solo para leer PDF y fotos (ver paso 6) |
-
-### 4. Arranca StockPilot
-```powershell
-docker compose up --build
-```
-La primera vez tarda varios minutos. Cuando veas `Uvicorn running` y `Ready`, abre http://localhost:3000 e
-inicia sesión con el correo y la contraseña del paso 3. Luego **borra** `BOOTSTRAP_ADMIN_PASSWORD` del `.env`.
-
-Para apagarlo: `Ctrl + C` o `docker compose down`. Para encenderlo de nuevo: `docker compose up`.
-
-### 5. Comprueba que todo funciona
-En otra ventana de PowerShell, en la misma carpeta:
-```powershell
-docker compose exec backend pytest -v
-docker compose exec backend alembic check
-```
-Las pruebas deben terminar en `passed`, incluida `test_full_flow`, que recorre el flujo completo con la base de datos.
-`alembic check` debe decir `No new upgrade operations detected`. Si algo falla, copia el error y compártelo.
-
-### 6. (Opcional) Lectura de PDF y fotos
-Los XML y ZIP de factura electrónica no lo necesitan. Para PDF y fotos: crea una cuenta en https://platform.claude.com,
-agrega saldo, crea una API key, pégala en `ANTHROPIC_API_KEY` del `.env` y reinicia (`docker compose up`). El costo
-depende del número de páginas; una factura de 1 o 2 páginas cuesta centavos de dólar con el modelo configurado.
+**Lectura de PDF y fotos (opcional):** crea una cuenta en https://platform.claude.com, agrega saldo y crea una API
+key. Pégala en la línea `ANTHROPIC_API_KEY=` del archivo `.env` (ábrelo con el Bloc de notas) y ejecuta DETENER.bat
+e INICIAR.bat. Los XML y ZIP de factura electrónica no la necesitan.
 
 ## Parte 2. Preparación en Siigo (una vez, y cada vez que cambien productos)
 
