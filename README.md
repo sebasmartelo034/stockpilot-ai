@@ -1,34 +1,44 @@
 # StockPilot AI
 
-Agente supervisado para facturas de compra de un negocio de insumos médicos, hospitalarios y ortopédicos,
-conectado con Siigo Nube. El usuario carga la factura, resuelve las dudas y aprueba. Nada llega a Siigo sin
-su autorización.
+Agente supervisado para las facturas de compra de un negocio de insumos médicos, hospitalarios y ortopédicos que usa
+Siigo Nube (plan POS Esencial, sin API). El usuario carga la factura, resuelve las dudas y aprueba. StockPilot le
+entrega los archivos y la guía para registrarla en Siigo en minutos.
 
-## Estado
+## Qué hace
 
-| Fase | Contenido | Estado |
-|---|---|---|
-| 1 | Estructura, backend, frontend, PostgreSQL, documentación | Hecha |
-| 2 | Conexión con Siigo: autenticación, productos, proveedores, compras (lectura) | Código y pruebas listos; falta probar con tus credenciales |
-| 3 | Carga de documentos, R2, lectura de XML DIAN, PDF e imagen | Pendiente |
-| 4 | Coincidencia de productos, mapeos, preguntas | Pendiente |
-| 5 | Revisión y aprobación | Pendiente |
-| 6 | Registro de compras y actualización de productos y precios en Siigo | Pendiente |
-| 7 | Pruebas de integración, seguridad, despliegue | Pendiente |
+- Lee facturas **XML/ZIP DIAN** (sin IA, exacto), **PDF y fotos** (IA con esquema estricto).
+- Valida sumas, descuentos, IVA y totales, e indica dónde está cada diferencia.
+- Identifica cada producto contra tu catálogo de Siigo sin confundir tallas, presentaciones, concentraciones, medidas
+  ni referencias, y aprende las correspondencias que confirmas.
+- Pregunta cuando hay dudas: producto desconocido, presentación distinta, valores que no cuadran, datos faltantes,
+  medicamentos sin lote o vencimiento, cambios de costo.
+- Al aprobar genera la **guía de registro** (qué producto de Siigo asociar a cada línea del XML) y el **Excel de
+  productos nuevos** en la plantilla oficial de Siigo.
+- Lleva el historial de costos y propone precios de venta (margen bruto o recargo, con redondeo), que se aprueban
+  aparte y se exportan en la plantilla de Siigo.
+- Auditoría inmutable, prevención de duplicados y sesiones seguras.
 
-## Arranque rápido
+## Arranque
 
-```bash
-cp .env.example .env     # completa los valores indicados en el archivo
+```powershell
+copy .env.example .env    # completa los valores
 docker compose up --build
 ```
 
-Abre http://localhost:3000, inicia sesión con el administrador inicial, ve a **Conexión con Siigo**, ingresa
-el usuario API y el access key, y pulsa **Probar conexión**. La prueba solo hace consultas de lectura.
+Luego abre http://localhost:3000. Guía paso a paso: [docs/guia-de-uso.md](docs/guia-de-uso.md).
+
+## Estado de verificación
+
+| Parte | Cómo se verificó |
+|---|---|
+| Lectura del catálogo y archivos para Siigo | Estructura leída de la cuenta real; 11 pruebas, incluido el ida y vuelta sin alterar datos |
+| Parser DIAN, validación, reglas de revisión, precios, coincidencia | 36 pruebas automáticas |
+| Extracción con IA y validación de archivos | 8 pruebas con respuestas simuladas; el esquema respeta los límites de la API |
+| Migración SQL | Ejecutada en PostgreSQL 16 (crear, revertir, crear) |
+| Flujo completo con base de datos | `tests/test_pipeline_integration.py`: se ejecuta en tu equipo con Docker |
+| Interfaz | Tipado verificado; falta la primera ejecución con `docker compose up` |
 
 ## Documentación
 
-- [Arquitectura](docs/architecture.md)
-- [Integración con Siigo](docs/siigo-integration.md)
-- [Base de datos](docs/database.md)
-- [Despliegue](docs/deployment.md)
+[Arquitectura](docs/architecture.md) · [Integración con Siigo](docs/siigo-integration.md) ·
+[Base de datos](docs/database.md) · [Despliegue](docs/deployment.md) · [Guía de uso](docs/guia-de-uso.md)

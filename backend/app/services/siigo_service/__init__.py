@@ -1,25 +1,7 @@
-from app.services.siigo_service.client import CachedToken, SiigoClient, SiigoCredentials
-from app.services.siigo_service.errors import (
-    SiigoAuthError,
-    SiigoError,
-    SiigoNotConfiguredError,
-    SiigoRateLimitError,
-    SiigoUnavailableError,
-    SiigoUncertainError,
-)
-from app.services.siigo_service.service import ConnectionTestResult, SiigoService, normalize_nit
+"""Todo intercambio con Siigo pasa por este paquete.
 
-__all__ = [
-    "CachedToken",
-    "ConnectionTestResult",
-    "SiigoAuthError",
-    "SiigoClient",
-    "SiigoCredentials",
-    "SiigoError",
-    "SiigoNotConfiguredError",
-    "SiigoRateLimitError",
-    "SiigoService",
-    "SiigoUnavailableError",
-    "SiigoUncertainError",
-    "normalize_nit",
-]
+- `files/`: canal en uso. El plan POS Esencial no incluye API, así que StockPilot lee la plantilla
+  Excel de productos que exporta Siigo y genera archivos que Siigo acepta importar.
+- `api/`: cliente de la API oficial de Siigo, probado pero inactivo. Se activa si la empresa cambia a
+  un plan con API (Emprendedor o Premium).
+"""

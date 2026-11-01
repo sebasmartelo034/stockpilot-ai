@@ -13,22 +13,25 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://stockpilot:stockpilot@localhost:5432/stockpilot"
 
-    # Firma de sesiones (JWT) y cifrado de credenciales de Siigo en reposo.
+    # Firma de sesiones (JWT).
     secret_key: str = Field(min_length=32)
-    # Clave Fernet (urlsafe base64, 32 bytes). Generar con:
-    # python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-    credentials_encryption_key: str
+    # Clave Fernet para cifrar secretos en reposo. Solo se necesita si se activa la API de Siigo.
+    credentials_encryption_key: str | None = None
 
     session_ttl_minutes: int = 480
     cors_origins: list[str] = ["http://localhost:3000"]
 
-    # Siigo
-    siigo_base_url: str = "https://api.siigo.com"
-    # Header Partner-Id obligatorio: nombre real de la aplicación, 3-100 alfanuméricos, sin espacios.
-    siigo_partner_id: str = Field(default="StockPilotAI", pattern="^[A-Za-z0-9]{3,100}$")
-    # Siigo permite 100 peticiones/minuto por empresa en producción (10 en empresa de pruebas).
-    siigo_requests_per_minute: int = 90
-    siigo_timeout_seconds: float = 30.0
+    # Lectura de PDF y fotos con IA (API de Anthropic). Los XML/ZIP DIAN se leen sin IA.
+    anthropic_api_key: str | None = None
+    anthropic_model: str = "claude-sonnet-5-5"
+
+    # Almacenamiento de documentos: "local" (carpeta) o "r2" (Cloudflare R2).
+    storage_backend: str = Field(default="local", pattern="^(local|r2)$")
+    local_storage_dir: str = "./data/files"
+    r2_account_id: str | None = None
+    r2_access_key_id: str | None = None
+    r2_secret_access_key: str | None = None
+    r2_bucket: str | None = None
 
     # Usuario administrador inicial (solo se usa si no existe ningún usuario).
     bootstrap_admin_email: str | None = None

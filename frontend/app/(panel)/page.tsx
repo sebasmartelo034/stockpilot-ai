@@ -4,17 +4,24 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusPill } from "@/components/StatusPill";
+import { ErrorNote, Loading } from "@/components/ui";
 import { api, ApiError } from "@/services/api";
 import { actionLabel, dateTime } from "@/services/format";
 import type { Dashboard } from "@/types/api";
 
-function Metric({ label, value, hint }: { label: string; value: number; hint?: string }) {
-  return (
-    <div className="px-5 py-4">
+function Metric({ label, value, href }: { label: string; value: number; href?: string }) {
+  const body = (
+    <>
       <dt className="text-sm text-ink-muted">{label}</dt>
       <dd className="num mt-1 text-2xl font-bold">{value.toLocaleString("es-CO")}</dd>
-      {hint && <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>}
-    </div>
+    </>
+  );
+  return href ? (
+    <Link href={href} className="block bg-white px-5 py-4 hover:bg-surface">
+      {body}
+    </Link>
+  ) : (
+    <div className="bg-white px-5 py-4">{body}</div>
   );
 }
 
@@ -26,61 +33,86 @@ export default function DashboardPage() {
     api<Dashboard>("/dashboard").then(setData).catch((e: ApiError) => setError(e.message));
   }, []);
 
-  if (error) return <p role="alert" className="panel p-5 text-sm text-danger">{error}</p>;
-  if (!data) return <p className="text-sm text-ink-muted">Cargando indicadores…</p>;
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!data) return <Loading label="Cargando indicadores…" />;
 
-  const s = data.siigo;
-  const siigoTone = !s.configured ? "neutral" : s.last_test_ok ? "ok" : s.last_test_ok === false ? "danger" : "warn";
-  const siigoText = !s.configured
-    ? "Sin configurar"
-    : s.last_test_ok
-      ? "Conectado"
-      : s.last_test_ok === false
-        ? "Error de conexión"
-        : "Sin probar";
-  const empty = data.invoices.total === 0;
+  const setup = [
+    { done: data.catalog.loaded, text: "Cargar el catálogo de productos exportado de Siigo", href: "/productos" },
+    { done: data.ai_configured, text: "Configurar la lectura de PDF y fotos (ANTHROPIC_API_KEY en el servidor)", href: "/configuracion" },
+  ].filter((s) => !s.done);
 
   return (
     <>
-      <PageHeader title="Dashboard" description="Estado de las facturas de compra y de la conexión con Siigo Nube." />
+      <PageHeader
+        title="Dashboard"
+        description="Estado de tus facturas de compra y de lo que falta pasar a Siigo."
+        actions={<Link href="/nueva" className="btn-primary">Cargar factura</Link>}
+      />
 
-      <section className="panel mb-6 flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-        <div className="flex items-center gap-3">
-          <span className="font-semibold">Siigo Nube</span>
-          <StatusPill tone={siigoTone}>{siigoText}</StatusPill>
-          {s.last_test_at && <span className="text-sm text-ink-muted">Última prueba: {dateTime(s.last_test_at)}</span>}
-        </div>
-        {!s.last_test_ok && (
-          <Link href="/siigo" className="btn-secondary">
-            {s.configured ? "Revisar conexión" : "Configurar conexión"}
+      {setup.length > 0 && (
+        <section className="panel mb-6 px-5 py-4">
+          <h2 className="font-semibold">Para empezar</h2>
+          <ul className="mt-2 space-y-1 text-sm">
+            {setup.map((s) => (
+              <li key={s.text}>
+                <Link href={s.href} className="text-pilot underline-offset-4 hover:underline">{s.text}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="panel mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 text-sm">
+        <span className="font-semibold">Catálogo de Siigo</span>
+        {data.catalog.loaded ? (
+          <>
+            <StatusPill tone="ok">{data.catalog.product_count.toLocaleString("es-CO")} productos</StatusPill>
+            <span className="text-ink-muted">Actualizado: {dateTime(data.catalog.imported_at)}</span>
+          </>
+        ) : (
+          <StatusPill tone="warn">Sin cargar</StatusPill>
+        )}
+        {data.files_pending_import > 0 && (
+          <Link href="/siigo" className="ml-auto font-semibold text-warn underline-offset-4 hover:underline">
+            {data.files_pending_import} archivo(s) por importar en Siigo
           </Link>
         )}
       </section>
 
-      <dl className="panel grid grid-cols-2 divide-line md:grid-cols-6 md:divide-x [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-line md:[&>*:nth-child(n+3)]:border-t-0">
-        <Metric label="Procesadas" value={data.invoices.processed} hint="Registradas en Siigo" />
-        <Metric label="Pendientes" value={data.invoices.pending} />
-        <Metric label="Aprobadas" value={data.invoices.approved} />
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
+        <Metric label="Registradas en Siigo" value={data.invoices.registered} href="/procesadas" />
+        <Metric label="Pendientes" value={data.invoices.pending} href="/pendientes" />
+        <Metric label="Con dudas" value={data.invoices.needs_review} href="/pendientes" />
+        <Metric label="Aprobadas sin registrar" value={data.invoices.approved} href="/procesadas" />
         <Metric label="Productos identificados" value={data.products.identified} />
         <Metric label="Productos desconocidos" value={data.products.unknown} />
-        <Metric label="Cambios de costo" value={data.cost_changes} />
+        <Metric label="Cambios de costo detectados" value={data.cost_changes} />
+        <Metric label="Precios por decidir" value={data.prices_pending} href="/precios" />
       </dl>
 
-      {empty && (
-        <p className="mt-4 text-sm text-ink-muted">
-          Todavía no hay facturas. Los indicadores se llenarán cuando cargues y proceses la primera (disponible en la fase 3).
-        </p>
+      {data.invoices.total === 0 && (
+        <p className="mt-4 text-sm text-ink-muted">Todavía no hay facturas. Los indicadores se llenan cuando cargues y proceses la primera.</p>
       )}
 
       <section className="mt-8">
-        <h2 className="mb-3 text-lg font-semibold">Últimas operaciones</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Últimas operaciones</h2>
+          <Link href="/historial" className="text-sm text-pilot hover:underline">Ver historial</Link>
+        </div>
         {data.recent_operations.length === 0 ? (
           <p className="panel px-5 py-6 text-sm text-ink-muted">Aún no hay operaciones registradas.</p>
         ) : (
           <ol className="panel divide-y divide-line">
             {data.recent_operations.map((op) => (
               <li key={op.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
-                <span>{actionLabel(op.action)}</span>
+                <span>
+                  {op.entity_type === "invoice" && op.entity_id ? (
+                    <Link href={`/factura?id=${op.entity_id}`} className="hover:text-pilot hover:underline">{actionLabel(op.action)}</Link>
+                  ) : (
+                    actionLabel(op.action)
+                  )}
+                  {op.user && <span className="text-ink-muted"> · {op.user}</span>}
+                </span>
                 <time className="num text-ink-muted" dateTime={op.created_at}>{dateTime(op.created_at)}</time>
               </li>
             ))}

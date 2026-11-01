@@ -1,44 +1,68 @@
 # Arquitectura
 
 ```
-Navegador ── HTTPS ──> Frontend Next.js (Cloudflare Pages, estático)
+Navegador ── HTTPS ──> Frontend Next.js (estático: Cloudflare Pages)
     │
-    └── HTTPS, cookie de sesión httpOnly ──> Backend FastAPI (VPS)
-                                               ├── PostgreSQL (metadatos, auditoría, operaciones)
-                                               ├── Cloudflare R2 (documentos originales)       [fase 3]
-                                               ├── Modelo multimodal (PDF / imagen → JSON)      [fase 3]
-                                               └── siigo_service ── HTTPS ──> api.siigo.com
+    └── HTTPS + cookie de sesión httpOnly ──> Backend FastAPI (VPS)
+                                                ├── PostgreSQL 16
+                                                ├── Almacenamiento (carpeta local o Cloudflare R2)
+                                                ├── API de Anthropic (solo PDF y fotos)
+                                                └── Siigo: archivos Excel/XML (sin API en el plan actual)
 ```
+
+## Flujo de una factura
+
+```
+cargar ─► procesar ─► revisar / responder dudas ─► aprobar ─► (usuario importa en Siigo) ─► marcar registrada
+  │          │                  │                      │                                          │
+  │          ├ XML/ZIP: parser DIAN determinista       ├ guía de asociación (Excel)               ├ historial de costos
+  │          ├ PDF/foto: IA con esquema JSON estricto  ├ productos nuevos (plantilla Siigo)       └ propuestas de precio
+  │          ├ validación matemática                   └ memoria de correspondencias
+  │          ├ duplicados
+  │          └ coincidencia con el catálogo + preguntas
+  └ validación de formato, tamaño, integridad, legibilidad y hash
+```
+
+Estados: `uploaded → extracting → needs_review | ready → approved → registered`, además de `failed` y `rejected`.
+Una factura solo queda `ready` si no hay dudas bloqueantes abiertas ni líneas sin producto.
 
 ## Principios
 
-- **Supervisión humana.** Nada se escribe en Siigo sin una aprobación explícita registrada en auditoría.
-- **IA solo donde aporta.** El XML de factura electrónica DIAN (UBL 2.1) se lee con un parser determinista.
-  La IA se usa para PDF e imágenes, siempre con salida en un esquema JSON estricto. Las sumas, los impuestos,
-  los márgenes y los precios se calculan en código.
-- **Los documentos son datos no confiables.** El texto extraído nunca se interpreta como instrucciones; el
-  modelo recibe el documento como contenido y solo puede devolver el esquema.
-- **No inventar.** Un campo que no aparece en el documento queda vacío y genera una pregunta. Nunca se rellena.
-- **Un solo punto hacia Siigo.** `siigo_service` centraliza autenticación, límites, reintentos y bitácora.
+- **Supervisión humana.** StockPilot no modifica Siigo: genera archivos que el usuario importa. Nada se procesa al
+  cargar y nada se genera sin aprobación.
+- **IA solo donde aporta.** Solo transcribe PDF y fotos, y solo al esquema. Sumas, IVA, costos, márgenes, precios y
+  coincidencias son código determinista.
+- **Los documentos son datos no confiables.** El prompt indica que el texto del documento nunca es una instrucción.
+  El XML se lee sin entidades externas (protección XXE) y los archivos se validan por su contenido, no por la extensión.
+- **No inventar.** Lo que no aparece queda vacío y genera una pregunta. Lote, vencimiento e INVIMA solo se registran si
+  aparecen o los ingresa el usuario.
+
+## Motor de coincidencia (`services/product_matching`)
+
+1. Correspondencias confirmadas (`product_mappings`), por NIT y código del proveedor o por descripción normalizada.
+2. Código de barras / GTIN exacto, contra el campo de barras o contra códigos de producto que son GTIN.
+3. Código del proveedor igual al código de Siigo (refuerza; no basta por sí solo).
+4. Similitud de nombre (cobertura, Jaccard y secuencia) con sinónimos del sector (tab/tableta, und/unidad, cj/caja…).
+
+Atributos críticos extraídos del texto: concentración o contenido (500 mg, 0,9 %, 50 g), unidades por empaque (x100),
+talla (S/M/L, adulto/pediátrico), medidas (10x10, 7,5x15 cm), pulgadas y referencia o modelo (AS-35H). También el
+**tipo de producto** (primera palabra: tiras ≠ lancetas ≠ glucómetro).
+
+- Si difieren → coincidencia **baja** (nunca automática) y la pregunta explica la diferencia.
+- Si un atributo está solo de un lado → máximo **media** (se pide confirmación).
+- Si los dos mejores candidatos están muy cerca → **media**.
+- Umbrales configurables (alta 0,85 y media 0,65 por defecto).
 
 ## Módulos del backend
 
-| Módulo | Responsabilidad | Fase |
-|---|---|---|
-| `core/` | Configuración, BD, hashing Argon2id, sesiones JWT revocables, cifrado Fernet | 1 |
-| `services/siigo_service` | Cliente Siigo, token, límites, reintentos seguros, recursos | 2 |
-| `services/ocr_service`, `ai_service` | Lectura de XML, PDF e imagen; extracción estructurada | 3 |
-| `services/invoice_service` | Validación matemática y estados de la factura | 3–5 |
-| `services/product_matching` | Mapeos → código/barras → aproximada con atributos críticos | 4 |
-| `services/pricing_service` | Costo vs. costo anterior, margen bruto vs. recargo, redondeo | 6 |
-| `services/approval_service` | Vista previa, aprobación y ejecución de operaciones | 5–6 |
-
-## Motor de coincidencia (diseño para la fase 4)
-
-1. Mapeo confirmado (`product_mappings`) por NIT y código del proveedor, o por descripción normalizada.
-2. Código de referencia exacto, o código de barras exacto contra Siigo.
-3. Búsqueda aproximada sobre nombre y descripción normalizados, con puntaje.
-4. Los **atributos críticos** de la categoría (concentración, presentación, talla, medidas, modelo) se
-   comparan aparte. Si difieren o faltan en un lado, la coincidencia **nunca** supera "media", sin importar
-   el puntaje del texto.
-5. Umbrales configurables: exacta (se propone), alta (se revisa), media (se confirma), baja (no se asigna).
+| Módulo | Responsabilidad |
+|---|---|
+| `core/` | Configuración, BD, Argon2id, sesiones JWT revocables, almacenamiento |
+| `services/siigo_service/files` | Plantilla Siigo: lectura del catálogo y generación de archivos (≤ 500 filas) |
+| `services/siigo_service/api` | Cliente API oficial de Siigo (inactivo, probado) |
+| `services/invoice_service` | Parser DIAN, validación, reglas de revisión, flujo completo (`pipeline.py`) |
+| `services/ai_service` | Extracción de PDF/fotos con Claude y salida estructurada |
+| `services/ocr_service` | Validación de archivos y preparación de imágenes |
+| `services/product_matching` | Normalización, atributos críticos y motor de coincidencia |
+| `services/pricing_service` | Costo unitario, variación, margen bruto vs. recargo, redondeo |
+| `services/catalog_service` | Catálogo vigente en BD y construcción del motor |

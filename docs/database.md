@@ -1,23 +1,25 @@
 # Base de datos
 
-PostgreSQL 16 (se requiere 15 o superior por `NULLS NOT DISTINCT`). Migraciones con Alembic (`backend/migrations`).
+PostgreSQL 16 (mínimo 15, por `NULLS NOT DISTINCT`). La migración inicial (`backend/migrations/versions/0001_initial.py`)
+está escrita en SQL explícito y se verificó en PostgreSQL 16: creación, reversión y nueva creación.
 
 | Tabla | Propósito |
 |---|---|
 | `users`, `user_sessions` | Usuarios (Argon2id) y sesiones revocables |
-| `siigo_connections` | Credenciales y token de Siigo, cifrados con Fernet |
-| `documents` | Archivo original: SHA-256 único, tipo, tamaño, ubicación en R2 |
-| `invoices` | Encabezado extraído y corregido; único por (NIT, prefijo, número) salvo las rechazadas |
-| `invoice_lines` | Líneas, atributos por categoría (JSONB), coincidencia con Siigo y costo anterior |
-| `field_corrections` | Valor original y valor nuevo de cada corrección manual, con su autor |
-| `clarification_questions` | Preguntas vinculadas a un campo o línea; una sola abierta por campo |
-| `product_mappings` | Correspondencias confirmadas por usuarios, reutilizadas en facturas futuras |
-| `category_attributes` | Atributos configurables por categoría; `critical_for_matching` bloquea la coincidencia automática |
-| `pricing_rules` | Margen bruto **o** recargo sobre costo, redondeo y variación máxima |
-| `siigo_operations` | Cada escritura en Siigo con `dedupe_key` único y estado `pending/sending/succeeded/failed/uncertain` |
-| `siigo_request_logs` | Bitácora de llamadas HTTP: método, ruta, estado y duración (sin secretos) |
-| `audit_logs` | Auditoría de solo inserción; un trigger impide UPDATE y DELETE |
+| `documents` | Archivo original: SHA-256 único, tipo real, tamaño, ubicación |
+| `invoices` | Encabezado extraído y corregido, estado, validación, referencia del comprobante en Siigo. Único por NIT + prefijo + número (salvo rechazadas) |
+| `invoice_lines` | Líneas en el orden del documento, decisión de producto, candidatos, producto nuevo propuesto, costos |
+| `field_corrections` | Valor original y nuevo de cada corrección manual, con su autor |
+| `clarification_questions` | Dudas ligadas a un campo o línea; una sola abierta por campo y tipo; no se repiten las respondidas |
+| `product_mappings` | Correspondencias proveedor → producto Siigo confirmadas al aprobar |
+| `catalog_imports`, `catalog_products` | Cada carga del catálogo de Siigo; `row` guarda las 32 columnas exactas |
+| `cost_records` | Historial de costo unitario por producto (al marcar registrada) |
+| `price_changes` | Propuestas de precio: sugerido → aprobado → exportado, o descartado |
+| `siigo_exports` | Archivos generados para Siigo y si ya se importaron |
+| `pricing_rules` | Margen bruto **o** recargo, redondeo y variación máxima |
+| `category_attributes` | Atributos por categoría (medicamentos, dispositivos, ortopedia…) |
+| `app_settings` | Umbrales, IVA como costo y valores por defecto de productos nuevos |
+| `audit_logs` | Auditoría de solo inserción (un trigger impide UPDATE y DELETE) |
 
-Verificar que los modelos y la migración coinciden: `alembic check`.
-
-Copias de seguridad: `pg_dump` diario y cifrado (ver deployment.md).
+Para verificar que los modelos coinciden con la migración: `docker compose exec backend alembic check`.
+Las copias de seguridad están en [deployment.md](deployment.md).

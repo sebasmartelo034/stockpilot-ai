@@ -8,6 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/docker/create-test-db.sql:/docker-entrypoint-initdb.d/10-create-test-db.sql:ro
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
@@ -20,6 +21,10 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://stockpilot:${POSTGRES_PASSWORD}@db:5432/stockpilot
+      TEST_DATABASE_URL: postgresql+psycopg://stockpilot:${POSTGRES_PASSWORD}@db:5432/stockpilot_test
+      LOCAL_STORAGE_DIR: /data/files
+    volumes:
+      - files:/data/files
     depends_on:
       db:
         condition: service_healthy
@@ -41,3 +46,4 @@ services:
 
 volumes:
   pgdata:
+  files:

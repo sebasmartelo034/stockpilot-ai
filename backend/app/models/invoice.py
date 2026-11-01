@@ -57,15 +57,18 @@ class Invoice(UUIDPk, Timestamps, Base):
     )
 
     document_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("documents.id"), nullable=False)
-    # uploaded -> extracting -> needs_review -> ready -> approved -> registering -> registered
-    #                                         \-> rejected                     \-> failed | uncertain
+    # uploaded -> extracting -> needs_review | ready -> approved -> registered
+    #                       \-> failed                \-> rejected (en cualquier punto antes de registered)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="uploaded")
-    source_kind: Mapped[str] = mapped_column(String(10), nullable=False)  # xml | pdf | image
+    source_kind: Mapped[str] = mapped_column(String(10), nullable=False)  # xml | zip | pdf | image
+    error_message: Mapped[str | None] = mapped_column(Text)
 
     supplier_name: Mapped[str | None] = mapped_column(String(300))
     supplier_nit: Mapped[str | None] = mapped_column(String(30))
+    supplier_dv: Mapped[str | None] = mapped_column(String(2))
     invoice_prefix: Mapped[str | None] = mapped_column(String(20))
     invoice_number: Mapped[str | None] = mapped_column(String(40))
+    cufe: Mapped[str | None] = mapped_column(String(120))
     issue_date: Mapped[date | None] = mapped_column(Date)
     due_date: Mapped[date | None] = mapped_column(Date)
     currency: Mapped[str | None] = mapped_column(String(3))
@@ -83,12 +86,17 @@ class Invoice(UUIDPk, Timestamps, Base):
     # Extracción original sin modificar (para auditoría y comparación).
     extracted_original: Mapped[dict | None] = mapped_column(JSONB)
     validation_report: Mapped[dict | None] = mapped_column(JSONB)
+    warnings: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    ai_meta: Mapped[dict | None] = mapped_column(JSONB)
 
     created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     approved_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    siigo_purchase_id: Mapped[str | None] = mapped_column(String(100))
-    siigo_purchase_name: Mapped[str | None] = mapped_column(String(60))
+    # Número del comprobante que Siigo asignó (p. ej. FC-1-73), digitado por el usuario al registrar.
+    siigo_document_ref: Mapped[str | None] = mapped_column(String(60))
+    registered_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
+    registered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rejected_reason: Mapped[str | None] = mapped_column(Text)
 
     lines: Mapped[list["InvoiceLine"]] = relationship(
         back_populates="invoice", cascade="all, delete-orphan", order_by="InvoiceLine.line_no"
@@ -100,15 +108,13 @@ class InvoiceLine(UUIDPk, Timestamps, Base):
     __table_args__ = (UniqueConstraint("invoice_id", "line_no"),)
 
     invoice_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("invoices.id", ondelete="CASCADE"))
-    line_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    line_no: Mapped[int] = mapped_column(Integer, nullable=False)  # mismo orden que el XML / documento
 
+    name: Mapped[str] = mapped_column(String(500), nullable=False)  # descripción tal como viene en la factura
     supplier_code: Mapped[str | None] = mapped_column(String(100))
-    reference: Mapped[str | None] = mapped_column(String(100))
     barcode: Mapped[str | None] = mapped_column(String(60))
-    name: Mapped[str] = mapped_column(String(500), nullable=False)
-    description: Mapped[str | None] = mapped_column(Text)
     brand: Mapped[str | None] = mapped_column(String(120))
-    presentation: Mapped[str | None] = mapped_column(String(200))
+    model: Mapped[str | None] = mapped_column(String(120))
     unit: Mapped[str | None] = mapped_column(String(40))
 
     quantity: Mapped[Decimal | None] = mapped_column(QTY)
@@ -119,18 +125,24 @@ class InvoiceLine(UUIDPk, Timestamps, Base):
     subtotal: Mapped[Decimal | None] = mapped_column(MONEY)
     total: Mapped[Decimal | None] = mapped_column(MONEY)
 
-    # Atributos por categoría (lote, vencimiento, INVIMA, concentración, talla, medidas...).
-    # Solo los que aparecen en el documento o confirma el usuario; nunca inferidos.
+    # Datos regulatorios (lote, vencimiento, INVIMA) solo si aparecen o los confirma el usuario.
     attributes: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     extracted_original: Mapped[dict | None] = mapped_column(JSONB)
 
-    matched_siigo_code: Mapped[str | None] = mapped_column(String(100))
-    matched_siigo_product_id: Mapped[str | None] = mapped_column(String(100))
-    match_confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
-    match_method: Mapped[str | None] = mapped_column(String(30))  # mapping | code | barcode | fuzzy | manual
-    # pending | proposed | confirmed | unknown | excluded
+    # pending | proposed | confirmed | unknown | create_new | excluded
     match_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    match_level: Mapped[str | None] = mapped_column(String(10))  # exact | high | medium | low
+    match_method: Mapped[str | None] = mapped_column(String(20))  # mapping | barcode | code | name | manual
+    match_confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    match_candidates: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    siigo_code: Mapped[str | None] = mapped_column(String(30))
+    siigo_name: Mapped[str | None] = mapped_column(String(500))
+    # Producto a crear en Siigo cuando match_status = create_new (fila de la plantilla de Siigo).
+    new_product: Mapped[dict | None] = mapped_column(JSONB)
+
+    unit_cost: Mapped[Decimal | None] = mapped_column(MONEY)
     previous_cost: Mapped[Decimal | None] = mapped_column(MONEY)
+    current_sale_price: Mapped[Decimal | None] = mapped_column(MONEY)
 
     invoice: Mapped[Invoice] = relationship(back_populates="lines")
 
@@ -163,6 +175,7 @@ class ClarificationQuestion(UUIDPk, Timestamps, Base):
             "field",
             "kind",
             unique=True,
+            postgresql_nulls_not_distinct=True,
             postgresql_where=text("status IN ('open', 'postponed')"),
         ),
     )
@@ -170,7 +183,7 @@ class ClarificationQuestion(UUIDPk, Timestamps, Base):
     invoice_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("invoices.id", ondelete="CASCADE"), index=True)
     line_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("invoice_lines.id", ondelete="CASCADE"))
     field: Mapped[str | None] = mapped_column(String(80))
-    # unknown_product | presentation_mismatch | price_change | missing_data | math_mismatch | duplicate
+    # unknown_product | confirm_match | review_match | price_change | missing_data | math_mismatch | duplicate | regulatory
     kind: Mapped[str] = mapped_column(String(40), nullable=False)
     question: Mapped[str] = mapped_column(Text, nullable=False)
     options: Mapped[list | None] = mapped_column(JSONB)

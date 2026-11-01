@@ -14,8 +14,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from app.services.siigo_service.client import SiigoClient
-from app.services.siigo_service.schemas import SiigoPage, SiigoProduct, SiigoThirdParty
+from app.services.siigo_service.api.client import SiigoClient
+from app.services.siigo_service.api.schemas import SiigoPage, SiigoProduct, SiigoThirdParty
 
 _NIT_CLEAN = re.compile(r"[^0-9\-]")
 

@@ -23,7 +23,7 @@ from typing import Any, Protocol
 
 import httpx
 
-from app.services.siigo_service.errors import (
+from app.services.siigo_service.api.errors import (
     SiigoAuthError,
     SiigoError,
     SiigoRateLimitError,

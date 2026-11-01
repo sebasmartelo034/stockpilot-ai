@@ -8,6 +8,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+RUN mkdir -p /data/files && chown -R stockpilot /data
 USER stockpilot
 
 EXPOSE 8000

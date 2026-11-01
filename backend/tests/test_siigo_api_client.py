@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 
-from app.services.siigo_service import (
+from app.services.siigo_service.api import (
     CachedToken,
     SiigoAuthError,
     SiigoClient,
@@ -19,7 +19,7 @@ from app.services.siigo_service import (
     SiigoUncertainError,
     normalize_nit,
 )
-from app.services.siigo_service.client import RateLimiter
+from app.services.siigo_service.api.client import RateLimiter
 
 BASE = "https://api.siigo.com"
 AUTH_OK = {"access_token": "jwt-token-1", "expires_in": 86400, "token_type": "Bearer", "scope": "Siigo API"}
