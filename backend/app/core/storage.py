@@ -3,6 +3,8 @@
 - local: carpeta en disco (desarrollo o un solo servidor).
 - gcs: Google Cloud Storage (publicación en Google Cloud Run).
 - r2: Cloudflare R2 (compatible con S3).
+- db: dentro de PostgreSQL (servicios sin disco permanente, como Render gratis). Las facturas y los Excel
+  pesan poco: miles de archivos caben en el plan gratuito de Neon.
 """
 from __future__ import annotations
 
@@ -74,6 +76,40 @@ class GCSStorage:
         return self.bucket.blob(key).download_as_bytes()
 
 
+class DbStorage:
+    """Guarda los archivos en la tabla stored_files. Cada operación usa su propia transacción."""
+
+    MAX_BYTES = 20_000_000
+
+    def put(self, key: str, content: bytes, content_type: str) -> None:
+        from sqlalchemy.dialects.postgresql import insert
+
+        from app.core.db import get_engine
+        from app.models import StoredFile
+
+        if len(content) > self.MAX_BYTES:
+            raise ValueError("El archivo es demasiado grande para guardarlo.")
+        stmt = insert(StoredFile).values(key=key, content=content, content_type=content_type[:120], size=len(content))
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[StoredFile.key],
+            set_={"content": stmt.excluded.content, "content_type": stmt.excluded.content_type, "size": stmt.excluded.size},
+        )
+        with get_engine().begin() as conn:
+            conn.execute(stmt)
+
+    def get(self, key: str) -> bytes:
+        from sqlalchemy import select
+
+        from app.core.db import get_engine
+        from app.models import StoredFile
+
+        with get_engine().connect() as conn:
+            data = conn.execute(select(StoredFile.content).where(StoredFile.key == key)).scalar_one_or_none()
+        if data is None:
+            raise FileNotFoundError(key)
+        return bytes(data)
+
+
 _storage: Storage | None = None
 
 
@@ -88,6 +124,8 @@ def get_storage_from_settings(settings: Settings) -> Storage:
             if not all([settings.r2_account_id, settings.r2_access_key_id, settings.r2_secret_access_key, settings.r2_bucket]):
                 raise RuntimeError("Faltan variables R2_* para usar Cloudflare R2.")
             _storage = R2Storage(settings.r2_account_id, settings.r2_access_key_id, settings.r2_secret_access_key, settings.r2_bucket)  # type: ignore[arg-type]
+        elif settings.storage_backend == "db":
+            _storage = DbStorage()
         else:
             _storage = LocalStorage(settings.local_storage_dir)
     return _storage

@@ -1,0 +1,28 @@
+# Publicación gratuita en Render (plan Free, sin tarjeta). Render construye el Dockerfile de la raíz:
+# interfaz + API en un solo servicio, base de datos en Neon y archivos dentro de la base de datos.
+# Guía: docs/publicar-en-render.md
+services:
+  - type: web
+    name: stockpilot
+    runtime: docker
+    plan: free
+    region: virginia            # junto a Neon (AWS US East 1)
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: STORAGE_BACKEND
+        value: db
+      - key: SECRET_KEY
+        generateValue: true     # Render genera una clave aleatoria de 256 bits
+      - key: DATABASE_URL
+        sync: false             # la cadena de Neon: la pegas tú en el panel de Render
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false             # bórrala del panel después del primer ingreso
+      - key: ANTHROPIC_API_KEY
+        sync: false             # opcional: lectura de PDF/fotos e interpretación de ventas con IA

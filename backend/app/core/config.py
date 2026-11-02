@@ -1,7 +1,7 @@
 """Configuración central. Todo valor sensible llega por variables de entorno."""
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-sonnet-5-5"
 
     # Almacenamiento de documentos: "local" (carpeta), "gcs" (Google Cloud Storage) o "r2" (Cloudflare R2).
-    storage_backend: str = Field(default="local", pattern="^(local|gcs|r2)$")
+    storage_backend: str = Field(default="local", pattern="^(local|gcs|r2|db)$")
     gcs_bucket: str | None = None
     local_storage_dir: str = "./data/files"
     r2_account_id: str | None = None
@@ -48,6 +48,16 @@ class Settings(BaseSettings):
     # Bloqueo temporal tras intentos fallidos de inicio de sesión.
     login_max_failures: int = 5
     login_lockout_minutes: int = 15
+
+    @field_validator("database_url")
+    @classmethod
+    def _driver(cls, v: str) -> str:
+        """Acepta la cadena tal como la entrega Neon (postgresql://...) y usa el controlador psycopg 3."""
+        v = v.strip()
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
     @property
     def is_production(self) -> bool:
