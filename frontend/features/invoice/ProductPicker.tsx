@@ -12,8 +12,12 @@ export function ProductPicker({
   candidates,
   onPick,
   onClose,
+  context = "Línea de la factura:",
+  title = "Elegir producto de Siigo",
 }: {
   lineName: string;
+  context?: string;
+  title?: string;
   candidates: Option[];
   onPick: (code: string) => Promise<void>;
   onClose: () => void;
@@ -50,8 +54,8 @@ export function ProductPicker({
   const sel = candidates.filter((c) => c.action === "select" && c.code);
 
   return (
-    <Modal title="Elegir producto de Siigo" onClose={onClose} wide>
-      <p className="text-sm text-ink-muted">Línea de la factura:</p>
+    <Modal title={title} onClose={onClose} wide>
+      <p className="text-sm text-ink-muted">{context}</p>
       <p className="mb-4 font-medium">{lineName}</p>
 
       {sel.length > 0 && (

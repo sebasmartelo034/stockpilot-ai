@@ -12,6 +12,12 @@ DEFAULTS = {
     "matching": {"high": 0.85, "medium": 0.65, "ambiguity_gap": 0.05},
     "costs": {"vat_is_cost": False},
     "new_products": {"code_prefix": "PD", "category": "1 Productos", "inventory_control": "SI"},
+    "sales": {
+        "pos_prefix": "FV-4-",
+        "max_discount_pct": 10,
+        "price_column": 1,
+        "payment_methods": ["Efectivo", "Tarjeta débito", "Tarjeta crédito", "Transferencia", "Nequi", "Daviplata"],
+    },
 }
 
 

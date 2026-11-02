@@ -33,6 +33,8 @@ export default function HistoryPage() {
                 <div>
                   {a.entity_type === "invoice" && a.entity_id ? (
                     <Link href={`/factura?id=${a.entity_id}`} className="font-medium hover:text-pilot hover:underline">{actionLabel(a.action)}</Link>
+                  ) : a.entity_type === "sale" && a.entity_id ? (
+                    <Link href={`/ventas/venta?id=${a.entity_id}`} className="font-medium hover:text-pilot hover:underline">{actionLabel(a.action)}</Link>
                   ) : (
                     <span className="font-medium">{actionLabel(a.action)}</span>
                   )}

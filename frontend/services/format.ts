@@ -71,6 +71,21 @@ const ACTIONS: Record<string, string> = {
   "settings.updated": "Configuración actualizada",
   "pricing_rule.updated": "Regla de precios actualizada",
   "mapping.deactivated": "Correspondencia eliminada",
+  "sale.created": "Venta preparada",
+  "sale.customer_set": "Cliente asignado a una venta",
+  "sale.line_added": "Producto agregado a una venta",
+  "sale.line_edited": "Línea de venta corregida",
+  "sale.line_removed": "Línea de venta quitada",
+  "sale.payments_set": "Pagos de una venta actualizados",
+  "sale.notes_edited": "Observaciones de venta editadas",
+  "sale.approved": "Venta aprobada",
+  "sale.reopened": "Venta reabierta",
+  "sale.registered": "Venta registrada en el POS",
+  "sale.cancelled": "Venta cancelada",
+  "customer.created": "Cliente creado",
+  "customer.updated": "Cliente actualizado",
+  "customer.imported": "Clientes importados desde Siigo",
+  "settings.sales_updated": "Configuración de ventas actualizada",
 };
 export const actionLabel = (a: string) => ACTIONS[a] ?? a;
 
@@ -79,3 +94,33 @@ export const EXPORT_LABEL: Record<string, string> = {
   new_products: "Productos nuevos",
   price_update: "Actualización de precios",
 };
+
+export const SALE_STATUS_LABEL: Record<string, string> = {
+  pendiente_informacion: "Pendiente de información",
+  pendiente_aprobacion: "Pendiente de aprobación",
+  aprobada: "Aprobada, por registrar en el POS",
+  registrada: "Registrada en el POS",
+  cancelada: "Cancelada",
+};
+
+export const SALE_STATUS_TONE: Record<string, "ok" | "warn" | "danger" | "neutral" | "info"> = {
+  pendiente_informacion: "warn",
+  pendiente_aprobacion: "info",
+  aprobada: "info",
+  registrada: "ok",
+  cancelada: "neutral",
+};
+
+/** Convierte lo que escribe el usuario ("12.000", "12000", "12,5") a número para la API. */
+export function toApiNumber(v: string): string | null {
+  const s = v.trim().replace(/\s|\$/g, "");
+  if (!s) return null;
+  if (/^\d{1,3}(\.\d{3})+$/.test(s)) return s.replace(/\./g, "");
+  if (/^\d{1,3}(\.\d{3})+,\d+$/.test(s)) return s.replace(/\./g, "").replace(",", ".");
+  return s.replace(",", ".");
+}
+
+export function newKey(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
+}

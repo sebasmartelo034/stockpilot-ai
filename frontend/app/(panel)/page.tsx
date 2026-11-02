@@ -79,6 +79,15 @@ export default function DashboardPage() {
         )}
       </section>
 
+      <h2 className="mb-2 text-sm font-semibold text-ink-muted">Ventas</h2>
+      <dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
+        <Metric label="Con información pendiente" value={data.sales.needs_info} href="/ventas/pendientes" />
+        <Metric label="Por aprobar" value={data.sales.to_approve} href="/ventas/pendientes" />
+        <Metric label="Aprobadas, por registrar en el POS" value={data.sales.to_register} href="/ventas/pendientes" />
+        <Metric label="Registradas en el POS" value={data.sales.registered} href="/ventas/historial" />
+      </dl>
+
+      <h2 className="mb-2 text-sm font-semibold text-ink-muted">Compras</h2>
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
         <Metric label="Registradas en Siigo" value={data.invoices.registered} href="/procesadas" />
         <Metric label="Pendientes" value={data.invoices.pending} href="/pendientes" />
@@ -108,6 +117,8 @@ export default function DashboardPage() {
                 <span>
                   {op.entity_type === "invoice" && op.entity_id ? (
                     <Link href={`/factura?id=${op.entity_id}`} className="hover:text-pilot hover:underline">{actionLabel(op.action)}</Link>
+                  ) : op.entity_type === "sale" && op.entity_id ? (
+                    <Link href={`/ventas/venta?id=${op.entity_id}`} className="hover:text-pilot hover:underline">{actionLabel(op.action)}</Link>
                   ) : (
                     actionLabel(op.action)
                   )}

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
-from app.models import AuditLog, Invoice, InvoiceLine, PriceChange, SiigoExport, User
+from app.models import AuditLog, Invoice, InvoiceLine, PriceChange, Sale, SiigoExport, User
 from app.services import catalog_service
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
@@ -33,6 +33,12 @@ def dashboard(db: Session = Depends(get_db), settings: Settings = Depends(get_se
             "new": count(InvoiceLine, InvoiceLine.match_status == "create_new"),
         },
         "cost_changes": count(InvoiceLine, InvoiceLine.previous_cost.is_not(None), InvoiceLine.unit_cost.is_not(None), InvoiceLine.previous_cost != InvoiceLine.unit_cost),
+        "sales": {
+            "needs_info": count(Sale, Sale.status == "pendiente_informacion"),
+            "to_approve": count(Sale, Sale.status == "pendiente_aprobacion"),
+            "to_register": count(Sale, Sale.status == "aprobada"),
+            "registered": count(Sale, Sale.status == "registrada"),
+        },
         "prices_pending": count(PriceChange, PriceChange.status.in_(("suggested", "approved"))),
         "files_pending_import": count(SiigoExport, SiigoExport.imported_at.is_(None), SiigoExport.kind != "association_guide"),
         "catalog": {

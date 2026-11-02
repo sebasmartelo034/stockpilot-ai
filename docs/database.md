@@ -23,3 +23,14 @@ está escrita en SQL explícito y se verificó en PostgreSQL 16: creación, reve
 
 Para verificar que los modelos coinciden con la migración: `docker compose exec backend alembic check`.
 Las copias de seguridad están en [deployment.md](deployment.md).
+
+## Ventas (migración 0002_sales)
+
+| Tabla | Contenido |
+|---|---|
+| `customers` | Clientes; `id_number` único (sin duplicados). Consumidor Final (222222222222) se crea en la migración. `source`: `local` (creado en StockPilot) o `siigo` (importado). |
+| `sales` | Venta: estado (`pendiente_informacion`, `pendiente_aprobacion`, `aprobada`, `registrada`, `cancelada`), texto original, cliente, copia fija del cliente al aprobar, pagos (JSONB), totales, `idempotency_key` única, `pos_document_number` único. Una restricción impide "registrada" sin número del POS. |
+| `sale_lines` | Línea: texto escrito, cantidad, producto de Siigo, candidatos, precio del catálogo, IVA, precio cobrado (con motivo si se cambió), descuento y montos. |
+
+Configuración en `app_settings` (clave `sales`): prefijo del POS, descuento máximo sin administrador, lista de precios
+y medios de pago.

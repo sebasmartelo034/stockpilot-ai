@@ -165,6 +165,7 @@ export type Dashboard = {
   invoices: { registered: number; pending: number; needs_review: number; approved: number; total: number };
   products: { identified: number; unknown: number; new: number };
   cost_changes: number;
+  sales: { needs_info: number; to_approve: number; to_register: number; registered: number };
   prices_pending: number;
   files_pending_import: number;
   catalog: { loaded: boolean; product_count: number; imported_at: string | null };

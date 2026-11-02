@@ -9,6 +9,7 @@ from app.models.invoice import (
 )
 from app.models.catalog import CategoryAttribute, PricingRule, ProductMapping
 from app.models.siigo_files import AppSetting, CatalogImport, CatalogProduct, CostRecord, PriceChange, SiigoExport
+from app.models.sales import Customer, Sale, SaleLine
 from app.models.user import User, UserSession
 
 __all__ = [
@@ -16,6 +17,9 @@ __all__ = [
     "CatalogImport",
     "CatalogProduct",
     "CostRecord",
+    "Customer",
+    "Sale",
+    "SaleLine",
     "PriceChange",
     "AuditLog",
     "CategoryAttribute",

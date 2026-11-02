@@ -16,6 +16,10 @@ entrega los archivos y la guía para registrarla en Siigo en minutos.
   productos nuevos** en la plantilla oficial de Siigo.
 - Lleva el historial de costos y propone precios de venta (margen bruto o recargo, con redondeo), que se aprueban
   aparte y se exportan en la plantilla de Siigo.
+- **Ventas inteligentes**: la venta se escribe en lenguaje natural o con un formulario. StockPilot identifica cliente
+  y productos, calcula con los precios del catálogo, pregunta lo que no esté claro y, tras tu aprobación, genera la
+  ficha de caja para el POS de Siigo. La venta queda registrada solo cuando escribes el número del documento del POS
+  ([docs/ventas.md](docs/ventas.md)).
 - Auditoría inmutable, prevención de duplicados y sesiones seguras.
 
 ## Arranque
@@ -35,10 +39,16 @@ Luego abre http://localhost:3000. Guía paso a paso: [docs/guia-de-uso.md](docs/
 | Extracción con IA y validación de archivos | 8 pruebas con respuestas simuladas; el esquema respeta los límites de la API |
 | Migración SQL | Ejecutada en PostgreSQL 16 (crear, revertir, crear) |
 | Flujo completo con base de datos | `tests/test_pipeline_integration.py`: se ejecuta en tu equipo con Docker |
+| Ventas: cálculos, interpretación de texto, pagos | `tests/test_sales_parsing.py` (24 pruebas) |
+| Ventas: flujo completo con base de datos | `tests/test_sales_integration.py`: se ejecuta en tu equipo con Docker (ACTUALIZAR.bat) |
+| Migración 0002 (ventas) | Ejecutada en PostgreSQL 16 (crear, revertir, crear) y restricciones probadas |
 | Interfaz | Tipado verificado; falta la primera ejecución con `docker compose up` |
 
 ## Documentación
 
 [Arquitectura](docs/architecture.md) · [Integración con Siigo](docs/siigo-integration.md) ·
 [Base de datos](docs/database.md) · [Despliegue](docs/deployment.md) · [Guía de uso](docs/guia-de-uso.md) ·
-[Publicar en internet gratis](docs/publicar-en-internet.md)
+[Publicar en internet gratis](docs/publicar-en-internet.md) · [Ventas inteligentes](docs/ventas.md)
+
+Para aplicar una versión nueva en tu PC: copia los archivos encima de la carpeta y haz doble clic en **ACTUALIZAR.bat**
+(respalda la base de datos, reconstruye, migra y corre las pruebas).

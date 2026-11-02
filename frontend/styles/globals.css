@@ -21,3 +21,10 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+@media print {
+  aside, .no-print { display: none !important; }
+  body { background: white; }
+  main { padding: 0 !important; }
+  .panel { border: none; }
+}

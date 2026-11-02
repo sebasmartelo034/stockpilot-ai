@@ -5,17 +5,44 @@ import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
 import type { User } from "@/types/api";
 
-const ITEMS: { label: string; href: string }[] = [
-  { label: "Dashboard", href: "/" },
-  { label: "Nueva factura", href: "/nueva" },
-  { label: "Facturas procesadas", href: "/procesadas" },
-  { label: "Pendientes de revisión", href: "/pendientes" },
-  { label: "Productos", href: "/productos" },
-  { label: "Actualización de precios", href: "/precios" },
-  { label: "Historial de operaciones", href: "/historial" },
-  { label: "Configuración", href: "/configuracion" },
-  { label: "Conexión con Siigo", href: "/siigo" },
+type Item = { label: string; href: string; also?: string[] };
+
+const GROUPS: { title: string | null; items: Item[] }[] = [
+  { title: null, items: [{ label: "Dashboard", href: "/" }] },
+  {
+    title: "Ventas inteligentes",
+    items: [
+      { label: "Nueva venta", href: "/ventas/nueva" },
+      { label: "Ventas pendientes", href: "/ventas/pendientes", also: ["/ventas/venta", "/ventas/ficha"] },
+      { label: "Historial de ventas", href: "/ventas/historial" },
+      { label: "Clientes", href: "/ventas/clientes" },
+      { label: "Configuración de ventas", href: "/ventas/configuracion" },
+    ],
+  },
+  {
+    title: "Compras",
+    items: [
+      { label: "Nueva factura", href: "/nueva" },
+      { label: "Facturas procesadas", href: "/procesadas" },
+      { label: "Pendientes de revisión", href: "/pendientes", also: ["/factura"] },
+      { label: "Productos", href: "/productos" },
+      { label: "Actualización de precios", href: "/precios" },
+    ],
+  },
+  {
+    title: "General",
+    items: [
+      { label: "Historial de operaciones", href: "/historial" },
+      { label: "Configuración", href: "/configuracion" },
+      { label: "Conexión con Siigo", href: "/siigo" },
+    ],
+  },
 ];
+
+function isActive(path: string, it: Item): boolean {
+  if (it.href === "/") return path === "/";
+  return path === it.href || path.startsWith(`${it.href}/`) || (it.also ?? []).some((a) => path.startsWith(a));
+}
 
 export function Sidebar({ user, onLogout }: { user: User; onLogout: () => void }) {
   const path = usePathname();
@@ -25,24 +52,31 @@ export function Sidebar({ user, onLogout }: { user: User; onLogout: () => void }
         <Logo />
       </div>
       <nav aria-label="Principal" className="flex-1 overflow-x-auto px-3 pb-3 md:overflow-visible">
-        <ul className="flex gap-1 md:flex-col">
-          {ITEMS.map((it) => {
-            const active = it.href === "/" ? path === "/" : path.startsWith(it.href) || (it.href === "/pendientes" && path.startsWith("/factura"));
-            return (
-              <li key={it.href}>
-                <Link
-                  href={it.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`block whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                    active ? "bg-pilot text-white" : "text-white/85 hover:bg-navy-800"
-                  }`}
-                >
-                  {it.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="flex gap-4 md:flex-col md:gap-5">
+          {GROUPS.map((g) => (
+            <div key={g.title ?? "inicio"}>
+              {g.title && <p className="mb-1 hidden px-3 text-xs font-semibold uppercase tracking-wide text-navy-300 md:block">{g.title}</p>}
+              <ul className="flex gap-1 md:flex-col">
+                {g.items.map((it) => {
+                  const active = isActive(path, it);
+                  return (
+                    <li key={it.href}>
+                      <Link
+                        href={it.href}
+                        aria-current={active ? "page" : undefined}
+                        className={`block whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                          active ? "bg-pilot text-white" : "text-white/85 hover:bg-navy-800"
+                        }`}
+                      >
+                        {it.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
       </nav>
       <div className="hidden border-t border-navy-700 px-5 py-4 md:block">
         <p className="truncate text-sm font-medium">{user.full_name}</p>
