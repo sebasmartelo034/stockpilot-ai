@@ -52,7 +52,7 @@ Luego abre http://localhost:3000. Guía paso a paso: [docs/guia-de-uso.md](docs/
 
 [Arquitectura](docs/architecture.md) · [Integración con Siigo](docs/siigo-integration.md) ·
 [Base de datos](docs/database.md) · [Despliegue](docs/deployment.md) · [Guía de uso](docs/guia-de-uso.md) ·
-[Publicar en internet gratis](docs/publicar-en-internet.md) · [Ventas inteligentes](docs/ventas.md)
+[Publicar gratis en Render](docs/publicar-en-render.md) · [Publicar en Google Cloud Run](docs/publicar-en-internet.md) · [Ventas inteligentes](docs/ventas.md)
 
 Para aplicar una versión nueva en tu PC: copia los archivos encima de la carpeta y haz doble clic en **ACTUALIZAR.bat**
 (respalda la base de datos, reconstruye, migra y corre las pruebas).

@@ -34,7 +34,8 @@
 - **Base de datos (Neon):**
   - conexión cifrada (`sslmode=require`) y contraseña generada por Neon;
   - la auditoría de operaciones no se puede modificar ni borrar.
-- **Archivos (Google Cloud Storage):** bucket privado, sin acceso público posible (*public access prevention*).
+- **Archivos:** en Render se guardan dentro de la base de datos de Neon, sin acceso público. En Google Cloud van
+  a un bucket privado, sin acceso público posible (*public access prevention*).
 - **Secretos:**
   - `SECRET_KEY` firma las sesiones.
   - `CREDENTIALS_ENCRYPTION_KEY` cifra las claves de verificación en dos pasos.
@@ -58,8 +59,10 @@
   - imágenes con límite de píxeles.
 
 ### Costos
-- **Máximo una instancia en Cloud Run.** Un ataque de tráfico no puede multiplicar el cobro.
-- **Alerta de presupuesto** por correo a partir de 0,50 USD.
+- **Render gratis no tiene cobro:** sin tarjeta, un exceso de uso suspende el servicio hasta el mes siguiente en
+  vez de cobrar.
+- **En Google Cloud:** máximo una instancia, así que un ataque de tráfico no puede multiplicar el cobro. Hay alerta
+  de presupuesto por correo a partir de 0,50 USD.
 
 ## Lo que depende de ti
 
@@ -94,9 +97,11 @@
 1. En **Seguridad de la cuenta**, cierra las demás sesiones y cambia la contraseña.
 2. Genera nuevos códigos de recuperación.
 3. Revisa el **Historial de operaciones**, que muestra quién hizo qué y desde qué IP.
-4. Si sospechas de las claves del servidor, cambia `SECRET_KEY` en Google Cloud: Cloud Run → stockpilot →
-   Editar → Variables. Esto cierra todas las sesiones. No cambies `CREDENTIALS_ENCRYPTION_KEY`, porque eso desactiva
-   la verificación en dos pasos de todos.
+4. Si sospechas de las claves del servidor, cambia `SECRET_KEY`. En Render: stockpilot → Environment →
+   SECRET_KEY → Generate. En Google Cloud: Cloud Run → stockpilot → Editar → Variables. Esto cierra todas las
+   sesiones. En Render, la clave de la verificación en dos pasos se deriva de `SECRET_KEY`, así que cambiarla
+   también exige configurar la 2FA de nuevo (ver la sección anterior). En Google Cloud no cambies
+   `CREDENTIALS_ENCRYPTION_KEY`, porque eso desactiva la verificación en dos pasos de todos.
 
 ## Lo que no cubre el plan gratuito
 
