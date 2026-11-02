@@ -9,3 +9,7 @@ node_modules/
 .next/
 out/
 *.log
+deploy.local.json
+cloudrun-env.yaml
+respaldos/
+data/

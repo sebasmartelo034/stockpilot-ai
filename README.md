@@ -40,4 +40,5 @@ Luego abre http://localhost:3000. Guía paso a paso: [docs/guia-de-uso.md](docs/
 ## Documentación
 
 [Arquitectura](docs/architecture.md) · [Integración con Siigo](docs/siigo-integration.md) ·
-[Base de datos](docs/database.md) · [Despliegue](docs/deployment.md) · [Guía de uso](docs/guia-de-uso.md)
+[Base de datos](docs/database.md) · [Despliegue](docs/deployment.md) · [Guía de uso](docs/guia-de-uso.md) ·
+[Publicar en internet gratis](docs/publicar-en-internet.md)

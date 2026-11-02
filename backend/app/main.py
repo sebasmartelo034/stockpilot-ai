@@ -71,7 +71,39 @@ def create_app() -> FastAPI:
         finally:
             db.close()
 
+    if settings.static_dir:
+        _mount_frontend(app, settings.static_dir)
+
     return app
+
+
+def _mount_frontend(app: FastAPI, static_dir: str) -> None:
+    """Sirve la interfaz exportada por Next.js (`next build` con STATIC_EXPORT=1 y trailingSlash).
+
+    /factura?id=… -> factura/index.html. Las rutas /api/* nunca llegan aquí: si no existen, 404 JSON.
+    """
+    from pathlib import Path
+
+    from fastapi import HTTPException
+    from fastapi.responses import FileResponse
+
+    root = Path(static_dir).resolve()
+    not_found = root / "404.html"
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def frontend(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(404, "Ruta no encontrada.")
+        candidate = (root / full_path).resolve()
+        if root != candidate and root not in candidate.parents:
+            raise HTTPException(404)
+        for path in (candidate, candidate / "index.html", candidate.with_suffix(".html")):
+            if path.is_file():
+                cache = "public, max-age=31536000, immutable" if "/_next/static/" in f"/{full_path}" else "no-cache"
+                return FileResponse(path, headers={"Cache-Control": cache})
+        if not_found.is_file():
+            return FileResponse(not_found, status_code=404)
+        raise HTTPException(404)
 
 
 app = create_app()

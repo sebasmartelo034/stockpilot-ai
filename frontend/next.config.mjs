@@ -5,8 +5,8 @@ const staticExport = process.env.STATIC_EXPORT === "1";
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // Para Cloudflare Pages se genera un sitio estático (STATIC_EXPORT=1) y el navegador
-  // llama directamente al backend en NEXT_PUBLIC_API_URL (mismo dominio raíz, HTTPS).
+  // Publicación (Cloud Run): STATIC_EXPORT=1 genera la interfaz estática en /out y el backend la sirve
+  // desde la misma dirección que la API, así la cookie de sesión funciona sin configuración extra.
   ...(staticExport
     ? { output: "export", images: { unoptimized: true } }
     : {

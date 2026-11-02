@@ -25,8 +25,9 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-sonnet-5-5"
 
-    # Almacenamiento de documentos: "local" (carpeta) o "r2" (Cloudflare R2).
-    storage_backend: str = Field(default="local", pattern="^(local|r2)$")
+    # Almacenamiento de documentos: "local" (carpeta), "gcs" (Google Cloud Storage) o "r2" (Cloudflare R2).
+    storage_backend: str = Field(default="local", pattern="^(local|gcs|r2)$")
+    gcs_bucket: str | None = None
     local_storage_dir: str = "./data/files"
     r2_account_id: str | None = None
     r2_access_key_id: str | None = None
@@ -36,6 +37,14 @@ class Settings(BaseSettings):
     # Usuario administrador inicial (solo se usa si no existe ningún usuario).
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: str | None = None
+
+    # Carpeta con la interfaz compilada (export estático de Next.js). En Cloud Run, la API y la interfaz
+    # se sirven desde el mismo contenedor y la misma dirección.
+    static_dir: str | None = None
+
+    # Bloqueo temporal tras intentos fallidos de inicio de sesión.
+    login_max_failures: int = 5
+    login_lockout_minutes: int = 15
 
     @property
     def is_production(self) -> bool:

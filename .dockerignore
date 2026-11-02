@@ -1,0 +1,16 @@
+# Archivos que NO se suben a Google Cloud al publicar.
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+deploy.local.json
+cloudrun-env.yaml
+respaldos/
+data/
+**/node_modules/
+**/.next/
+**/out/
+**/__pycache__/
+**/.pytest_cache/
+*.zip

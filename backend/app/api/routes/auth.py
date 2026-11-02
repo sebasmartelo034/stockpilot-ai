@@ -16,7 +16,7 @@ from app.core.security import (
     needs_rehash,
     verify_password,
 )
-from app.models import User, UserSession
+from app.models import AuditLog, User, UserSession
 from app.repositories.audit import record_audit
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -49,6 +49,25 @@ def login(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
+    # Bloqueo temporal contra ataques de fuerza bruta (por correo y por dirección IP).
+    since = datetime.now(UTC) - timedelta(minutes=settings.login_lockout_minutes)
+    email_l = payload.email.lower()
+    ip = client_ip(request)
+    failures = db.scalar(
+        select(func.count())
+        .select_from(AuditLog)
+        .where(
+            AuditLog.action == "auth.login_failed",
+            AuditLog.created_at >= since,
+            (AuditLog.details["email"].astext == email_l) | (AuditLog.ip_address == ip),
+        )
+    ) or 0
+    if failures >= settings.login_max_failures:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"Demasiados intentos fallidos. Espera {settings.login_lockout_minutes} minutos e inténtalo de nuevo.",
+        )
+
     user = db.scalar(select(User).where(func.lower(User.email) == payload.email.lower()))
     valid = verify_password(user.password_hash if user else _DUMMY_HASH, payload.password)
     if not user or not valid or not user.is_active:

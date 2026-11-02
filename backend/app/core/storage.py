@@ -1,7 +1,8 @@
 """Almacenamiento de documentos originales y archivos generados.
 
 - local: carpeta en disco (desarrollo o un solo servidor).
-- r2: Cloudflare R2 (compatible con S3), recomendado en producción.
+- gcs: Google Cloud Storage (publicación en Google Cloud Run).
+- r2: Cloudflare R2 (compatible con S3).
 """
 from __future__ import annotations
 
@@ -58,13 +59,32 @@ class R2Storage:
         return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
 
 
+class GCSStorage:
+    """Usa las credenciales de la cuenta de servicio de Cloud Run (no requiere claves en el código)."""
+
+    def __init__(self, bucket: str):
+        from google.cloud import storage  # dependencia solo necesaria con GCS
+
+        self.bucket = storage.Client().bucket(bucket)
+
+    def put(self, key: str, content: bytes, content_type: str) -> None:
+        self.bucket.blob(key).upload_from_string(content, content_type=content_type)
+
+    def get(self, key: str) -> bytes:
+        return self.bucket.blob(key).download_as_bytes()
+
+
 _storage: Storage | None = None
 
 
 def get_storage_from_settings(settings: Settings) -> Storage:
     global _storage
     if _storage is None:
-        if settings.storage_backend == "r2":
+        if settings.storage_backend == "gcs":
+            if not settings.gcs_bucket:
+                raise RuntimeError("Falta GCS_BUCKET para usar Google Cloud Storage.")
+            _storage = GCSStorage(settings.gcs_bucket)
+        elif settings.storage_backend == "r2":
             if not all([settings.r2_account_id, settings.r2_access_key_id, settings.r2_secret_access_key, settings.r2_bucket]):
                 raise RuntimeError("Faltan variables R2_* para usar Cloudflare R2.")
             _storage = R2Storage(settings.r2_account_id, settings.r2_access_key_id, settings.r2_secret_access_key, settings.r2_bucket)  # type: ignore[arg-type]
