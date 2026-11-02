@@ -5,8 +5,9 @@ genera para Siigo sin aprobación.
 """
 from __future__ import annotations
 
+import logging
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -78,6 +79,10 @@ class DuplicateDocument(PipelineError):
         self.invoice_id = invoice_id
 
 
+logger = logging.getLogger("stockpilot")
+STUCK_AFTER = timedelta(minutes=5)  # más que el tiempo máximo de lectura con IA (120 s)
+
+
 # ------------------------------------------------------------------ carga
 def register_upload(db: Session, storage: Storage, content: bytes, filename: str, user_id: uuid.UUID) -> Invoice:
     checked: CheckedFile = check_upload(content, filename)
@@ -126,16 +131,29 @@ def _extract(db: Session, storage: Storage, inv: Invoice, extractor_factory) -> 
 
 
 def process(db: Session, storage: Storage, inv: Invoice, user_id: uuid.UUID, extractor_factory) -> Invoice:
-    if inv.status not in ("uploaded", "failed"):
+    if inv.status == "extracting":
+        # Una lectura interrumpida (servidor reiniciado, conexión cortada) deja la factura en "extracting".
+        # Pasado el tiempo máximo de lectura se puede reintentar; antes, es que todavía se está leyendo.
+        started = inv.updated_at
+        if started is not None and started.tzinfo is None:
+            started = started.replace(tzinfo=UTC)
+        if started is not None and datetime.now(UTC) - started < STUCK_AFTER:
+            raise PipelineError("La factura se está leyendo en este momento. Espera un par de minutos y recarga la página.")
+    elif inv.status not in ("uploaded", "failed"):
         raise PipelineError("Esta factura ya fue procesada.")
     inv.status = "extracting"
     db.commit()
     try:
         extracted = _extract(db, storage, inv, extractor_factory)
-    except (DianXmlError, AIExtractionError, ValueError) as exc:
-        inv.status, inv.error_message = "failed", str(exc)[:1000]
+    except Exception as exc:  # cualquier fallo deja la factura reintentable, nunca "leyendo" para siempre
+        known = isinstance(exc, (DianXmlError, AIExtractionError, ValueError))
+        message = str(exc)[:1000] if known else "Error inesperado al leer la factura. Intenta de nuevo."
+        if not known:
+            logger.exception("Fallo inesperado leyendo la factura %s", inv.id)
+        db.rollback()
+        inv.status, inv.error_message = "failed", message
         db.commit()
-        record_audit(db, "invoice.extraction_failed", user_id=user_id, entity_type="invoice", entity_id=str(inv.id), details={"error": str(exc)[:300]})
+        record_audit(db, "invoice.extraction_failed", user_id=user_id, entity_type="invoice", entity_id=str(inv.id), details={"error": message[:300]})
         return inv
 
     inv.extracted_original = extracted.to_json()

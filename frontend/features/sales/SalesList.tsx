@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StatusPill } from "@/components/StatusPill";
 import { Empty, ErrorNote, Loading, Pager } from "@/components/ui";
@@ -10,6 +11,7 @@ import type { Paged } from "@/types/api";
 import type { SaleSummary } from "@/types/sales";
 
 export function SalesList({ statuses, emptyTitle, emptyText, search = false }: { statuses: string; emptyTitle: string; emptyText: React.ReactNode; search?: boolean }) {
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
@@ -59,11 +61,12 @@ export function SalesList({ statuses, emptyTitle, emptyText, search = false }: {
                   <th className="px-5 py-2.5">Estado</th>
                   <th className="px-5 py-2.5">Documento POS</th>
                   <th className="px-5 py-2.5">Preparada</th>
+                  <th className="px-5 py-2.5"><span className="sr-only">Abrir</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {data.results.map((s) => (
-                  <tr key={s.id} className="hover:bg-surface/60">
+                  <tr key={s.id} className="cursor-pointer hover:bg-surface/60" onClick={() => router.push(`/ventas/venta?id=${s.id}`)}>
                     <td className="px-5 py-3">
                       <Link href={`/ventas/venta?id=${s.id}`} className="font-medium text-ink hover:text-pilot hover:underline">
                         {s.customer_name ?? "Cliente por definir"}
@@ -77,6 +80,11 @@ export function SalesList({ statuses, emptyTitle, emptyText, search = false }: {
                     </td>
                     <td className="px-5 py-3 font-mono">{s.pos_document_number ?? "—"}</td>
                     <td className="num px-5 py-3 text-ink-muted">{dateTime(s.created_at)}</td>
+                    <td className="px-5 py-3 text-right">
+                      <Link href={`/ventas/venta?id=${s.id}`} className="btn-secondary h-8" onClick={(e) => e.stopPropagation()}>
+                        {["registrada", "cancelada"].includes(s.status) ? "Ver" : "Continuar"}
+                      </Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>

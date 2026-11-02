@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StatusPill } from "@/components/StatusPill";
 import { Empty, ErrorNote, Loading, Pager } from "@/components/ui";
@@ -9,6 +10,7 @@ import { dateOnly, dateTime, money, SOURCE_LABEL, STATUS_LABEL, STATUS_TONE } fr
 import type { InvoiceSummary, Paged } from "@/types/api";
 
 export function InvoiceList({ statuses, emptyTitle, emptyText }: { statuses: string; emptyTitle: string; emptyText: React.ReactNode }) {
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Paged<InvoiceSummary> | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,11 +38,12 @@ export function InvoiceList({ statuses, emptyTitle, emptyText }: { statuses: str
               <th className="px-5 py-2.5">Origen</th>
               <th className="px-5 py-2.5">Estado</th>
               <th className="px-5 py-2.5">Cargada</th>
+              <th className="px-5 py-2.5"><span className="sr-only">Abrir</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {data.results.map((i) => (
-              <tr key={i.id} className="hover:bg-surface/60">
+              <tr key={i.id} className="cursor-pointer hover:bg-surface/60" onClick={() => router.push(`/factura?id=${i.id}`)}>
                 <td className="px-5 py-3">
                   <Link href={`/factura?id=${i.id}`} className="font-medium text-ink hover:text-pilot hover:underline">
                     {i.supplier_name ?? "Sin leer todavía"}
@@ -56,6 +59,11 @@ export function InvoiceList({ statuses, emptyTitle, emptyText }: { statuses: str
                   {i.siigo_document_ref && <div className="mt-1 font-mono text-xs text-ink-muted">Siigo {i.siigo_document_ref}</div>}
                 </td>
                 <td className="num px-5 py-3 text-ink-muted">{dateTime(i.created_at)}</td>
+                <td className="px-5 py-3 text-right">
+                  <Link href={`/factura?id=${i.id}`} className="btn-secondary h-8" onClick={(e) => e.stopPropagation()}>
+                    {["registered", "rejected"].includes(i.status) ? "Ver" : "Continuar"}
+                  </Link>
+                </td>
               </tr>
             ))}
           </tbody>

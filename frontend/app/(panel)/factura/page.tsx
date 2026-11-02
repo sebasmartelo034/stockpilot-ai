@@ -115,9 +115,9 @@ function InvoicePage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn-secondary" onClick={() => run(() => apiDownload(`${base}/document`, "factura"))}>Ver documento original</button>
-          {(inv.status === "uploaded" || inv.status === "failed") && (
+          {(inv.status === "uploaded" || inv.status === "failed" || inv.status === "extracting") && (
             <button className="btn-primary" disabled={busy} onClick={() => run(() => post<InvoiceDetail>(`${base}/process`), setInv)}>
-              {busy ? "Leyendo la factura…" : inv.status === "failed" ? "Intentar de nuevo" : "Procesar factura"}
+              {busy ? "Leyendo la factura…" : inv.status === "uploaded" ? "Procesar factura" : inv.status === "extracting" ? "Reanudar lectura" : "Intentar de nuevo"}
             </button>
           )}
           {editable && <button className="btn-secondary" onClick={() => setDialog({ kind: "editHeader" })}>Corregir encabezado</button>}
@@ -143,6 +143,9 @@ function InvoicePage() {
       {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
       {inv.status === "failed" && inv.error_message && <div className="mb-4"><ErrorNote>No se pudo leer la factura: {inv.error_message}</ErrorNote></div>}
       {inv.status === "rejected" && <p className="mb-4 rounded-md bg-surface px-4 py-3 text-sm">Rechazada: {inv.rejected_reason}</p>}
+      {inv.status === "extracting" && !busy && (
+        <p className="panel mb-6 px-5 py-4 text-sm text-ink-muted">La lectura de esta factura quedó en curso. Si lleva varios minutos así (por ejemplo, porque se cerró la página o se reinició StockPilot), pulsa «Reanudar lectura».</p>
+      )}
       {inv.status === "uploaded" && (
         <p className="panel mb-6 px-5 py-4 text-sm text-ink-muted">La factura está cargada. Pulsa «Procesar factura» para leerla y compararla con tu catálogo.</p>
       )}
