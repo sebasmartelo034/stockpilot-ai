@@ -20,7 +20,9 @@ entrega los archivos y la guía para registrarla en Siigo en minutos.
   y productos, calcula con los precios del catálogo, pregunta lo que no esté claro y, tras tu aprobación, genera la
   ficha de caja para el POS de Siigo. La venta queda registrada solo cuando escribes el número del documento del POS
   ([docs/ventas.md](docs/ventas.md)).
-- Auditoría inmutable, prevención de duplicados y sesiones seguras.
+- Seguridad para internet: verificación en dos pasos obligatoria, bloqueo de intentos, sesiones con expiración por
+  inactividad, protección CSRF y cabeceras estrictas ([docs/seguridad.md](docs/seguridad.md)).
+- Auditoría inmutable y prevención de duplicados.
 
 ## Arranque
 
@@ -41,6 +43,8 @@ Luego abre http://localhost:3000. Guía paso a paso: [docs/guia-de-uso.md](docs/
 | Flujo completo con base de datos | `tests/test_pipeline_integration.py`: se ejecuta en tu equipo con Docker |
 | Ventas: cálculos, interpretación de texto, pagos | `tests/test_sales_parsing.py` (24 pruebas) |
 | Ventas: flujo completo con base de datos | `tests/test_sales_integration.py`: se ejecuta en tu equipo con Docker (ACTUALIZAR.bat) |
+| Verificación en dos pasos | `tests/test_mfa.py`: vectores oficiales del RFC 6238, no reutilización, recuperación, cifrado |
+| Migración 0003 (seguridad) | Ejecutada en PostgreSQL 16 (crear, revertir, crear) |
 | Migración 0002 (ventas) | Ejecutada en PostgreSQL 16 (crear, revertir, crear) y restricciones probadas |
 | Interfaz | Tipado verificado; falta la primera ejecución con `docker compose up` |
 

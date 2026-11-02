@@ -36,6 +36,13 @@ No necesitas Docker para esto: la construcción se hace en los servidores de Goo
      opcionalmente, la clave de Anthropic. Lo que escribas no se ve en pantalla ni queda guardado en la carpeta.
    - Construye y publica (5 a 15 minutos) y abre StockPilot en el navegador.
 2. **Guarda la dirección** que aparece al final (`https://stockpilot-….run.app`). Agrégala a favoritos en el PC y el celular.
+3. **Entra de inmediato** con tu correo y contraseña. StockPilot te pide activar la **verificación en dos pasos**:
+   - Instala Google Authenticator o Microsoft Authenticator.
+   - En la app elige "Ingresar una clave de configuración", escribe la clave que muestra StockPilot y luego el
+     código de 6 dígitos.
+   - Guarda los 10 códigos de recuperación fuera del computador.
+
+   Detalles y qué hacer si pierdes el celular: [seguridad.md](seguridad.md).
 
 ## Después
 - **Actualizar** a una nueva versión de StockPilot: reemplaza los archivos del proyecto y vuelve a ejecutar
@@ -43,7 +50,7 @@ No necesitas Docker para esto: la construcción se hace en los servidores de Goo
 - **Primera vez en la nube:** la base de datos empieza vacía. Vuelve a cargar el catálogo de Siigo en Productos y
   configura la regla de precios.
 - **Velocidad:** si nadie lo usó en un rato, la primera carga tarda unos segundos mientras despierta.
-- **Seguridad:** en internet, StockPilot exige HTTPS, bloquea 15 minutos tras 5 intentos fallidos de inicio de
-  sesión y no muestra la documentación técnica. Usa una contraseña larga y única.
+- **Seguridad:** verificación en dos pasos obligatoria, HTTPS, bloqueo tras 5 intentos fallidos, sesiones que se
+  cierran a los 60 minutos sin uso y protección contra CSRF. Ver [seguridad.md](seguridad.md).
 - **Respaldo:** Neon guarda historial de cambios recientes. Para una copia propia: en Neon → Backup & Restore, o
   pídeme un script de respaldo hacia tu PC.

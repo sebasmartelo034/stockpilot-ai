@@ -24,20 +24,13 @@ def db():
     from sqlalchemy import create_engine, text
     from sqlalchemy.orm import sessionmaker
 
-    import importlib.util
-    import pathlib
-
     import app.models  # noqa: F401
-
-    path = pathlib.Path(__file__).resolve().parents[1] / "migrations" / "versions" / "0001_initial.py"
-    spec = importlib.util.spec_from_file_location("mig0001", path)
-    mig = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mig)
+    from tests.migrations_helper import all_upgrade_statements
 
     engine = create_engine(DB_URL)
     with engine.begin() as c:
         c.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
-        for stmt in mig.split_sql(mig.UPGRADE_SQL):
+        for stmt in all_upgrade_statements():
             c.exec_driver_sql(stmt)
     session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)()
     yield session

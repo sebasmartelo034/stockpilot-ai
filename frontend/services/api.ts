@@ -23,7 +23,11 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   }
 }
 
-async function parse<T>(res: Response): Promise<T> {
+async function parse<T>(res: Response, path = ""): Promise<T> {
+  // Sesión vencida (inactividad o cerrada desde otro equipo): volver al inicio de sesión.
+  if (res.status === 401 && !path.startsWith("/auth/") && typeof window !== "undefined" && window.location.pathname !== "/login") {
+    window.location.assign("/login");
+  }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, messageFrom(body?.detail, res.status), body?.detail);
@@ -32,20 +36,20 @@ async function parse<T>(res: Response): Promise<T> {
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await send(path, { ...init, headers: { "Content-Type": "application/json", ...(init.headers ?? {}) } });
-  return parse<T>(res);
+  return parse<T>(res, path);
 }
 
 export async function apiUpload<T>(path: string, file: File): Promise<T> {
   const form = new FormData();
   form.append("file", file);
-  return parse<T>(await send(path, { method: "POST", body: form }));
+  return parse<T>(await send(path, { method: "POST", body: form }), path);
 }
 
 /** Descarga un archivo autenticado y lo guarda con su nombre. */
 export async function apiDownload(path: string, fallbackName: string): Promise<void> {
   const res = await send(path, { method: "GET" });
   if (!res.ok) {
-    await parse(res);
+    await parse(res, path);
     return;
   }
   const disposition = res.headers.get("content-disposition") ?? "";

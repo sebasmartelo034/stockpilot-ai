@@ -1,4 +1,4 @@
-export type User = { id: string; email: string; full_name: string; role: "admin" | "operator" };
+export type User = { id: string; email: string; full_name: string; role: "admin" | "operator"; mfa_enabled: boolean };
 
 export type InvoiceStatus =
   | "uploaded"

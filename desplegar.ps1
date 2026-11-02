@@ -21,6 +21,12 @@ function Secreto([int]$bytes) {
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
     return ([Convert]::ToBase64String($b) -replace '[+/=]', '')
 }
+function ClaveFernet {
+    # 32 bytes aleatorios en base64 "urlsafe" (formato de clave de Fernet).
+    $b = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+    return ([Convert]::ToBase64String($b).Replace('+', '-').Replace('/', '_'))
+}
 function Yaml($v) { return "'" + ($v -replace "'", "''") + "'" }
 function Escribir($ruta, $texto) {
     [System.IO.File]::WriteAllText($ruta, $texto, (New-Object System.Text.UTF8Encoding($false)))
@@ -137,6 +143,7 @@ if ($primera) {
         ENVIRONMENT = "production"
         DATABASE_URL = $dbUrl
         SECRET_KEY = (Secreto 48)
+        CREDENTIALS_ENCRYPTION_KEY = (ClaveFernet)
         STORAGE_BACKEND = "gcs"
         GCS_BUCKET = $Bucket
         BOOTSTRAP_ADMIN_EMAIL = $email.Trim()
@@ -197,5 +204,11 @@ if ($primera) {
     Remove-Item $policy -Force
 }
 
+Write-Host ""
+Write-Host "  IMPORTANTE - hazlo ahora mismo:" -ForegroundColor Yellow
+Write-Host "  1. Entra con tu correo y contrasena en la pagina que se abre."
+Write-Host "  2. StockPilot te pedira activar la verificacion en dos pasos con Google o Microsoft Authenticator."
+Write-Host "  3. Guarda los 10 codigos de recuperacion fuera del computador (papel o gestor de contrasenas)."
+Write-Host ""
 Start-Process $Url
 Fin "Listo. StockPilot esta en: $Url  (guarda esta direccion; para actualizar en el futuro vuelve a ejecutar DESPLEGAR.bat)" 0

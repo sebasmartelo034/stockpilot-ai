@@ -34,6 +34,7 @@ const GROUPS: { title: string | null; items: Item[] }[] = [
     items: [
       { label: "Historial de operaciones", href: "/historial" },
       { label: "Configuración", href: "/configuracion" },
+      { label: "Seguridad de la cuenta", href: "/seguridad" },
       { label: "Conexión con Siigo", href: "/siigo" },
     ],
   },

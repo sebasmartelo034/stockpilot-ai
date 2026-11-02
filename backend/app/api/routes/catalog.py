@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Upl
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import client_ip, get_current_user
+from app.api.deps import client_ip, get_current_user, require_admin
 from app.api.serializers import d
 from app.core.db import get_db
 from app.models import CatalogProduct, ProductMapping, User
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/catalog", tags=["catalog"])
 
 
 @router.post("/import", status_code=201)
-async def import_catalog(request: Request, file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+async def import_catalog(request: Request, file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(require_admin)):
     content = await file.read(catalog_service.MAX_CATALOG_BYTES + 1)
     try:
         imp, parsed = catalog_service.import_catalog(db, content, file.filename or "catalogo.xlsx", user.id)
@@ -85,7 +85,7 @@ def mappings(page: int = Query(1, ge=1), db: Session = Depends(get_db), _: User 
 
 
 @router.delete("/mappings/{mapping_id}", status_code=204)
-def delete_mapping(mapping_id: str, request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def delete_mapping(mapping_id: str, request: Request, db: Session = Depends(get_db), user: User = Depends(require_admin)):
     m = db.get(ProductMapping, mapping_id)
     if m is None:
         raise HTTPException(404, "Correspondencia no encontrada.")

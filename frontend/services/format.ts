@@ -86,6 +86,12 @@ const ACTIONS: Record<string, string> = {
   "customer.updated": "Cliente actualizado",
   "customer.imported": "Clientes importados desde Siigo",
   "settings.sales_updated": "Configuración de ventas actualizada",
+  "auth.mfa_enabled": "Verificación en dos pasos activada",
+  "auth.recovery_code_used": "Ingreso con código de recuperación",
+  "auth.recovery_codes_regenerated": "Códigos de recuperación renovados",
+  "auth.password_changed": "Contraseña cambiada",
+  "auth.password_change_failed": "Intento fallido de cambio de contraseña",
+  "auth.sessions_revoked": "Sesiones cerradas en otros equipos",
 };
 export const actionLabel = (a: string) => ACTIONS[a] ?? a;
 

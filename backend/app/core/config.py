@@ -18,8 +18,11 @@ class Settings(BaseSettings):
     # Clave Fernet para cifrar secretos en reposo. Solo se necesita si se activa la API de Siigo.
     credentials_encryption_key: str | None = None
 
-    session_ttl_minutes: int = 480
+    session_ttl_minutes: int = 600  # duración máxima de una sesión (10 h)
+    session_idle_minutes: int = 60  # se cierra tras este tiempo sin uso
     cors_origins: list[str] = ["http://localhost:3000"]
+    # Verificación en dos pasos obligatoria. Sin valor: obligatoria en producción, opcional en el PC.
+    mfa_required: bool | None = None
 
     # Lectura de PDF y fotos con IA (API de Anthropic). Los XML/ZIP DIAN se leen sin IA.
     anthropic_api_key: str | None = None
@@ -49,6 +52,10 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def mfa_enforced(self) -> bool:
+        return self.is_production if self.mfa_required is None else self.mfa_required
 
 
 @lru_cache

@@ -30,13 +30,13 @@ def db():
 
     import app.models  # noqa: F401
 
-    m1, m2 = _migration("0001_initial.py"), _migration("0002_sales.py")
+    from tests.migrations_helper import all_upgrade_statements
+
     engine = create_engine(DB_URL)
     with engine.begin() as c:
         c.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
-        for sql in (m1.UPGRADE_SQL, m2.UPGRADE_SQL):
-            for stmt in m1.split_sql(sql):
-                c.exec_driver_sql(stmt)
+        for stmt in all_upgrade_statements():
+            c.exec_driver_sql(stmt)
     session = sessionmaker(bind=engine, autoflush=True, expire_on_commit=False)()
     yield session
     session.close()
